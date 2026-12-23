@@ -1,0 +1,10 @@
+@model IReadOnlyList<AuditEntry>
+<section class="card no-print">
+    <h2>History</h2>
+    <ul class="plain-list history">
+        @foreach (var a in Model)
+        {
+            <li><div>@a.Action by @a.UserName<div class="muted"><partial name="_Changes" model="@(a.Changes ?? "")" /></div></div><span class="muted nowrap">@Display.DateAndTime(a.At)</span></li>
+        }
+    </ul>
+</section>

@@ -1,0 +1,98 @@
+@model SalesOrderDetails
+@{
+    var o = Model.Order;
+    ViewData["Title"] = o.Number;
+    var isDraft = o.Status == SalesOrderStatus.Draft;
+    var isConfirmed = o.Status == SalesOrderStatus.Confirmed;
+    var isShort = isDraft && o.Lines.Any(l => Model.AvailableByProduct.GetValueOrDefault(l.ProductId) < l.Quantity);
+    var showProfit = CurrentUser.IsManager && o.Status == SalesOrderStatus.Fulfilled;
+}
+<div class="page-head"><h1>@o.Number <span class="@o.Status.BadgeClass()">@o.Status.Label()</span></h1>
+    <div class="actions">
+        @if (isDraft && CurrentUser.CanSell)
+        {
+            <form asp-action="Confirm" asp-route-id="@o.Id" method="post"><button class="button primary">Confirm order</button></form>
+            <a class="button" asp-action="Edit" asp-route-id="@o.Id">Edit</a>
+        }
+        @if (isConfirmed && CurrentUser.CanHandleStock)
+        {
+            <form asp-action="Fulfil" asp-route-id="@o.Id" method="post" data-confirm="Ship @o.Number? This takes the goods out of stock and creates the invoice."><button class="button primary">Fulfil order</button></form>
+        }
+        @if (isConfirmed && CurrentUser.CanSell)
+        {
+            <form asp-action="ReturnToDraft" asp-route-id="@o.Id" method="post"><button class="button">Return to draft</button></form>
+        }
+        @if (o.Invoice is not null && CurrentUser.CanSell)
+        {
+            <a class="button" asp-controller="Invoices" asp-action="Details" asp-route-id="@o.Invoice.Id">Open @o.Invoice.Number</a>
+        }
+        @if ((isDraft || isConfirmed) && CurrentUser.CanSell)
+        {
+            <form asp-action="Cancel" asp-route-id="@o.Id" method="post" data-confirm="Cancel @o.Number? This cannot be undone."><button class="button danger">Cancel order</button></form>
+        }
+        @if (o.Status == SalesOrderStatus.Fulfilled && CurrentUser.IsManager)
+        {
+            <form asp-action="Reverse" asp-route-id="@o.Id" method="post" data-confirm="Did all the goods come back? This returns them to stock, voids the invoice and cancels the order."><button class="button danger">Reverse</button></form>
+        }
+    </div>
+</div>
+@if (o.Status != SalesOrderStatus.Cancelled)
+{
+    <ol class="steps">
+        <li class="@(isDraft ? "now" : "")">Draft</li>
+        <li class="@(isConfirmed ? "now" : "")">Confirmed: stock is reserved</li>
+        <li class="@(o.Status == SalesOrderStatus.Fulfilled ? "now" : "")">Fulfilled: stock is out, invoice is made</li>
+    </ol>
+}
+@if (isShort)
+{
+    <p class="flash error">There is not enough available in @o.Warehouse.Name to confirm this order.</p>
+}
+<div class="grid sidebar-right">
+    <section class="card">
+        <h2>Products</h2>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Product</th><th class="num">Quantity</th>@if (isDraft) {<th class="num">Available</th>}<th class="num">Unit price</th><th class="num">Discount</th><th class="num">Amount</th>@if (showProfit) {<th class="num">Profit</th>}</tr></thead>
+            <tbody>
+            @foreach (var l in o.Lines.OrderBy(l => l.Id))
+            {
+                var available = Model.AvailableByProduct.GetValueOrDefault(l.ProductId);
+                <tr><td><a asp-controller="Products" asp-action="Details" asp-route-id="@l.ProductId">@l.Description</a><div class="muted small">@l.Product.Sku</div></td><td class="num">@l.Quantity.ToString("N0")</td>
+                    @if (isDraft)
+                    {
+                        <td class="num @(available < l.Quantity ? "text-bad" : "")">@available.ToString("N0")</td>
+                    }
+                    <td class="num">@Display.Amount(l.UnitPrice)</td><td class="num">@(l.DiscountPercent == 0 ? "–" : l.DiscountPercent.ToString("0.##") + "%")</td><td class="num">@Display.Amount(l.Net)</td>
+                    @if (showProfit)
+                    {
+                        <td class="num">@Display.Amount(OrderMath.Round(l.Net - l.Quantity * l.UnitCost))</td>
+                    }
+                </tr>
+            }
+            </tbody>
+            <tfoot>
+                @{ var span = isDraft ? 5 : 4; }
+                <tr><th colspan="@span">Subtotal</th><td class="num">@Display.Amount(o.Subtotal)</td></tr>
+                <tr><th colspan="@span">@Display.TaxName</th><td class="num">@Display.Amount(o.Tax)</td></tr>
+                <tr class="grand"><th colspan="@span">Total</th><td class="num">@Display.Amount(o.Total)</td></tr>
+            </tfoot>
+        </table></div>
+    </section>
+    <section class="card">
+        <h2>Details</h2>
+        <dl>
+            <dt>Customer</dt><dd>@if (CurrentUser.CanSell) {<a asp-controller="Customers" asp-action="Details" asp-route-id="@o.CustomerId">@o.Customer.Name</a>} else {@o.Customer.Name}</dd>
+            <dt>Deliver to</dt><dd>@(o.Customer.Address ?? "–")</dd>
+            <dt>Reference</dt><dd>@(o.CustomerReference ?? "–")</dd>
+            <dt>Ship from</dt><dd>@o.Warehouse.Name</dd>
+            <dt>Ordered</dt><dd>@Display.Date(o.OrderDate)</dd>
+            <dt>Required by</dt><dd>@Display.Date(o.RequiredDate)</dd>
+            <dt>Fulfilled</dt><dd>@Display.DateAndTime(o.FulfilledAt)</dd>
+        </dl>
+        @if (o.Notes is not null)
+        {
+            <p class="prose">@o.Notes</p>
+        }
+    </section>
+</div>
+<partial name="_History" model="Model.History" />

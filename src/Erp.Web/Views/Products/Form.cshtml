@@ -1,0 +1,31 @@
+@model ProductInput
+@{ var isNew = Model.Id == 0; ViewData["Title"] = isNew ? "Add product" : "Edit product"; }
+<h1>@ViewData["Title"]</h1>
+<form method="post" class="card form">
+    <div asp-validation-summary="ModelOnly" class="form-error"></div>
+    <input type="hidden" asp-for="RowVersion">
+    <div class="field"><label asp-for="Name"></label><input asp-for="Name" required><span asp-validation-for="Name"></span></div>
+    <div class="field"><label asp-for="Sku"></label><input asp-for="Sku" required><small>Your own unique product code.</small><span asp-validation-for="Sku"></span></div>
+    <div class="field"><label asp-for="Category"></label><input asp-for="Category" list="categories"><span asp-validation-for="Category"></span></div>
+    <datalist id="categories">
+        @foreach (var c in (List<string>)ViewData["Categories"]!)
+        {
+            <option value="@c"></option>
+        }
+    </datalist>
+    <div class="field"><label asp-for="Unit"></label><input asp-for="Unit" required placeholder="each, box, kg"><span asp-validation-for="Unit"></span></div>
+    <div class="field"><label asp-for="SalePrice"></label><input asp-for="SalePrice" type="number" step="0.01" min="0" required value="@Model.SalePrice.ToString("0.00")"><small>Before @Display.TaxName.</small><span asp-validation-for="SalePrice"></span></div>
+    <div class="field"><label asp-for="TaxRate"></label><input asp-for="TaxRate" type="number" step="0.01" min="0" max="100" required value="@Model.TaxRate.ToString("0.##")"><small>0 for zero-rated goods.</small><span asp-validation-for="TaxRate"></span></div>
+    <div class="field"><label asp-for="ReorderLevel"></label><input asp-for="ReorderLevel" min="0" required><small>Warns when available stock is at or below this. 0 turns it off.</small><span asp-validation-for="ReorderLevel"></span></div>
+    <div class="field"><label asp-for="ReorderQuantity"></label><input asp-for="ReorderQuantity" min="0" required><small>How many you usually buy.</small><span asp-validation-for="ReorderQuantity"></span></div>
+    <div class="field wide"><label asp-for="PreferredSupplierId"></label><select asp-for="PreferredSupplierId" asp-items="@ViewData.Options("Suppliers")"><option value="">None</option></select><span asp-validation-for="PreferredSupplierId"></span></div>
+    <div class="field wide"><label asp-for="Description"></label><textarea asp-for="Description" rows="3"></textarea><span asp-validation-for="Description"></span></div>
+    @if (isNew)
+    {
+        <div class="field"><label asp-for="OpeningQuantity"></label><input asp-for="OpeningQuantity" min="0" required><small>What you have now, if anything.</small><span asp-validation-for="OpeningQuantity"></span></div>
+        <div class="field"><label asp-for="OpeningCost"></label><input asp-for="OpeningCost" type="number" step="0.01" min="0" required value="@Model.OpeningCost.ToString("0.00")"><small>Later deliveries update the average cost.</small><span asp-validation-for="OpeningCost"></span></div>
+        <div class="field wide"><label asp-for="OpeningWarehouseId"></label><select asp-for="OpeningWarehouseId" asp-items="@ViewData.Options("Warehouses")"><option value="">Choose a warehouse</option></select><span asp-validation-for="OpeningWarehouseId"></span></div>
+    }
+    <label class="check wide"><input asp-for="IsActive"> Active: can be sold and ordered</label>
+    <div class="actions wide"><button class="button primary">@(isNew ? "Add product" : "Save changes")</button><a class="button" asp-action="@(isNew ? "Index" : "Details")" asp-route-id="@(isNew ? null : Model.Id)">Cancel</a></div>
+</form>

@@ -1,0 +1,18 @@
+@model LoginInput
+@inject Microsoft.Extensions.Options.IOptions<ErpOptions> Options
+@{ ViewData["Title"] = "Sign in"; }
+<section class="card login">
+    <h1><img src="~/favicon.svg" alt="" width="32" height="32"> Sign in to ERP</h1>
+    <form asp-action="Login" method="post">
+        <div asp-validation-summary="ModelOnly" class="form-error"></div>
+        <input type="hidden" asp-for="ReturnUrl">
+        <div class="field"><label asp-for="Email"></label><input asp-for="Email" required autocomplete="username" autofocus><span asp-validation-for="Email"></span></div>
+        <div class="field"><label asp-for="Password"></label><input asp-for="Password" required autocomplete="current-password"><span asp-validation-for="Password"></span></div>
+        <label class="check"><input asp-for="RememberMe"> Keep me signed in</label>
+        <button class="button primary">Sign in</button>
+    </form>
+    @if (Options.Value.SeedDemoData)
+    {
+        <p class="muted small">Demo accounts: admin@@demo.test, manager@@demo.test, sales@@demo.test and warehouse@@demo.test. The password for all of them is <code>@Erp.Web.Data.DemoData.Password</code>.</p>
+    }
+</section>

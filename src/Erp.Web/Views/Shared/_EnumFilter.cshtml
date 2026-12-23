@@ -1,0 +1,7 @@
+@* Options of a filter for an enum: Model is (enum type, current value in the address). *@
+@model (Type Type, string? Current)
+<option value="">Any</option>
+@foreach (Enum value in Enum.GetValues(Model.Type))
+{
+    <option value="@value" selected="@(string.Equals(Model.Current, value.ToString(), StringComparison.OrdinalIgnoreCase))">@value.Label()</option>
+}

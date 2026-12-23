@@ -1,0 +1,66 @@
+@model ProductDetails
+@{
+    var p = Model.Product;
+    ViewData["Title"] = p.Name;
+    var available = Model.Levels.Sum(l => l.Available);
+}
+<div class="page-head"><div><h1>@p.Name</h1><p class="muted">@p.Sku @if (!p.IsActive) {<span class="badge quiet">Inactive</span>} else if (available <= 0) {<span class="badge bad">Out of stock</span>} else if (p.ReorderLevel > 0 && available <= p.ReorderLevel) {<span class="badge warn">Low on stock</span>}</p></div>
+    <div class="actions">
+        @if (CurrentUser.CanHandleStock)
+        {
+            <a class="button" asp-controller="Stock" asp-action="Adjust" asp-route-product="@p.Id">Adjust stock</a>
+            <a class="button" asp-controller="Stock" asp-action="Transfer" asp-route-product="@p.Id">Transfer</a>
+        }
+        @if (CurrentUser.IsManager)
+        {
+            <a class="button" asp-action="Edit" asp-route-id="@p.Id">Edit</a>
+        }
+    </div>
+</div>
+<div class="grid sidebar-right">
+    <section class="card">
+        <h2>Stock</h2>
+        @if (Model.Levels.Count == 0)
+        {
+            <p class="muted">None yet. Receive a purchase order or make an adjustment.</p>
+        }
+        else
+        {
+            <div class="table-wrap"><table>
+                <thead><tr><th>Warehouse</th><th class="num">On hand</th><th class="num">Reserved</th><th class="num">Available</th></tr></thead>
+                <tbody>
+                @foreach (var l in Model.Levels)
+                {
+                    <tr><td>@l.Warehouse.Name</td><td class="num">@l.OnHand.ToString("N0")</td><td class="num">@l.Reserved.ToString("N0")</td><td class="num">@l.Available.ToString("N0")</td></tr>
+                }
+                </tbody>
+                <tfoot><tr class="strong"><th>Total</th><td class="num">@Model.Levels.Sum(l => l.OnHand).ToString("N0")</td><td class="num">@Model.Levels.Sum(l => l.Reserved).ToString("N0")</td><td class="num">@available.ToString("N0")</td></tr></tfoot>
+            </table></div>
+        }
+        <p class="muted small">Reserved stock is promised to confirmed orders. @(Model.Incoming > 0 ? $"{Model.Incoming:N0} more are on order." : "")</p>
+    </section>
+    <section class="card">
+        <h2>Details</h2>
+        <dl>
+            <dt>Price</dt><dd>@Display.Amount(p.SalePrice) per @p.Unit, before @Display.TaxName</dd>
+            <dt>@Display.TaxName</dt><dd>@p.TaxRate.ToString("0.##")%</dd>
+            @if (CurrentUser.IsManager)
+            {
+                <dt>Average cost</dt><dd>@Display.Amount(p.AverageCost)</dd>
+                @if (p.SalePrice > 0)
+                {
+                    <dt>Margin</dt><dd>@(((p.SalePrice - p.AverageCost) / p.SalePrice).ToString("0.0%"))</dd>
+                }
+            }
+            <dt>Category</dt><dd>@(p.Category ?? "–")</dd>
+            <dt>Reorder at</dt><dd>@p.ReorderLevel.ToString("N0"), usually @p.ReorderQuantity.ToString("N0")</dd>
+            <dt>Supplier</dt><dd>@(p.PreferredSupplier?.Name ?? "–")</dd>
+        </dl>
+        @if (p.Description is not null)
+        {
+            <p class="prose">@p.Description</p>
+        }
+    </section>
+</div>
+<div class="card-head"><h2>Latest movements</h2><a asp-controller="Stock" asp-action="Movements" asp-route-q="@p.Sku">See all</a></div>
+<partial name="_Movements" model="Model.Movements" />

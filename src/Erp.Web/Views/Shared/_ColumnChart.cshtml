@@ -1,0 +1,31 @@
+@model IReadOnlyList<ChartPoint>
+@{
+    var top = ViewHelpers.AxisTop(Model.Max(p => p.Value));
+    string Percent(decimal value) => (value / top * 100).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "%";
+}
+<div class="columns-chart">
+    <div class="y-axis" aria-hidden="true"><span>@Display.MoneyShort(top)</span><span>@Display.MoneyShort(top / 2)</span><span>@Display.MoneyShort(0)</span></div>
+    <ol class="columns">
+        @foreach (var p in Model)
+        {
+            <li tabindex="0" data-tip="@p.Detail" aria-label="@p.Detail">
+                <svg aria-hidden="true">
+                    @if (p.Value > 0)
+                    {
+                        <svg y="@Percent(top - p.Value)" height="@Percent(p.Value)" width="100%"><rect /></svg>
+                    }
+                </svg>
+                <span aria-hidden="true">@p.Label</span>
+            </li>
+        }
+    </ol>
+</div>
+<details class="table-view">
+    <summary>Show as a table</summary>
+    <table><tbody>
+        @foreach (var p in Model)
+        {
+            <tr><th scope="row">@p.Label</th><td class="num">@p.ValueText</td></tr>
+        }
+    </tbody></table>
+</details>

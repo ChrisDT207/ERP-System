@@ -1,0 +1,85 @@
+@model ReportPage
+@{
+    ViewData["Title"] = "Reports";
+    var t = Model.Total;
+    var showMonths = Model.Months.Count is > 1 and <= 12;
+    void Line(string name, Func<MonthResult, decimal> value, string css = "")
+    {
+        <tr class="@css"><th scope="row">@name</th>
+            @if (showMonths)
+            {
+                @foreach (var m in Model.Months)
+                {
+                    <td class="num">@Display.Money(Math.Round(value(m)))</td>
+                }
+            }
+            <td class="num strong">@Display.Money(Math.Round(value(t)))</td></tr>
+    }
+}
+<h1>Reports</h1>
+<form method="get" class="filters">
+    <label>From<input type="date" name="from" value="@Model.From.ToString("yyyy-MM-dd")"></label>
+    <label>To<input type="date" name="to" value="@Model.To.ToString("yyyy-MM-dd")"></label>
+    <button class="button">Show</button>
+</form>
+<div class="tiles">
+    <div class="tile"><span>Revenue</span><strong>@Display.MoneyShort(t.Revenue)</strong><span>before @Display.TaxName</span></div>
+    <div class="tile"><span>Gross profit</span><strong>@Display.MoneyShort(t.GrossProfit)</strong><span>@(t.Revenue == 0 ? "" : $"{t.GrossProfit / t.Revenue:0.0%} margin")</span></div>
+    <div class="tile"><span>Expenses</span><strong>@Display.MoneyShort(t.Expenses)</strong></div>
+    <div class="tile"><span>Net profit</span><strong class="@(t.NetProfit < 0 ? "down" : "")">@Display.MoneyShort(t.NetProfit)</strong><span>before income tax</span></div>
+</div>
+<section class="card">
+    <h2>Profit and loss</h2>
+    <div class="table-wrap"><table class="pnl">
+        <thead><tr><th></th>@if (showMonths) {@foreach (var m in Model.Months) {<th class="num">@m.Month.ToString("MMM yy")</th>}}<th class="num">Total</th></tr></thead>
+        <tbody>
+        @{
+            Line("Revenue", m => m.Revenue);
+            Line("Cost of goods sold", m => -m.CostOfGoods);
+            Line("Gross profit", m => m.GrossProfit, "total");
+            Line("Expenses", m => -m.Expenses);
+            Line("Net profit", m => m.NetProfit, "total");
+        }
+        </tbody>
+    </table></div>
+</section>
+<div class="grid two">
+    <section class="card"><h2>Expenses by category</h2>
+        @if (Model.Expenses.Count == 0)
+        {
+            <p class="muted">No expenses in this period.</p>
+        }
+        else
+        {
+            <partial name="_BarChart" model="@Model.Expenses.Select(e => new ChartPoint(e.Category.Label(), e.Amount, Display.MoneyShort(e.Amount), $"{e.Category.Label()}: {Display.Money(e.Amount)}")).ToList()" />
+        }
+    </section>
+    <section class="card"><h2>What customers owe today</h2>
+        <dl>
+            <dt>Not due yet</dt><dd class="num">@Display.Amount(Model.Receivables.NotDue)</dd>
+            <dt>1–30 days late</dt><dd class="num">@Display.Amount(Model.Receivables.Late30)</dd>
+            <dt>31–60 days late</dt><dd class="num">@Display.Amount(Model.Receivables.Late60)</dd>
+            <dt>Over 60 days late</dt><dd class="num">@Display.Amount(Model.Receivables.LateMore)</dd>
+            <dt class="strong">Total</dt><dd class="num strong">@Display.Amount(Model.Receivables.Total)</dd>
+        </dl>
+        <h2>Stock value today</h2>
+        <dl>
+            @foreach (var s in Model.Stock)
+            {
+                <dt>@s.Warehouse, @s.Units.ToString("N0") units</dt><dd class="num">@Display.Amount(s.Value)</dd>
+            }
+            <dt class="strong">Total</dt><dd class="num strong">@Display.Amount(Model.Stock.Sum(s => s.Value))</dd>
+        </dl>
+    </section>
+    <section class="card"><h2>Best-selling products</h2><partial name="_Ranking" model="@(("Products", Model.Products))" /></section>
+    <section class="card"><h2>Biggest customers</h2><partial name="_Ranking" model="@(("Customers", Model.Customers))" /></section>
+</div>
+<section class="card">
+    <h2>Export as CSV</h2>
+    <form asp-action="Export" method="post" class="actions" data-download>
+        <input type="hidden" name="from" value="@Model.From.ToString("yyyy-MM-dd")"><input type="hidden" name="to" value="@Model.To.ToString("yyyy-MM-dd")">
+        <button class="button" name="what" value="invoices">Invoices in this period</button>
+        <button class="button" name="what" value="expenses">Expenses in this period</button>
+        <button class="button" name="what" value="stock">Stock today</button>
+    </form>
+</section>

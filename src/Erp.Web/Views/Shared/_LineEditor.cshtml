@@ -1,0 +1,59 @@
+@model LineEditor
+@inject Microsoft.Extensions.Options.IOptions<ErpOptions> Options
+@{
+    var choices = (IReadOnlyList<ProductChoice>)ViewData["ProductChoices"]!;
+    string Number(decimal? value) => value?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) ?? "";
+}
+@functions {
+    private static string Name(string index, string field) => $"Lines[{index}].{field}";
+}
+@{
+    async Task Row(string index, OrderLineInput line)
+    {
+        <tr>
+            <td>
+                <input type="hidden" name="Lines.Index" value="@index">
+                <select name="@Name(index, "ProductId")" aria-label="Product">
+                    <option value="">Choose a product</option>
+                    @foreach (var p in choices)
+                    {
+                        <option value="@p.Id" selected="@(p.Id == line.ProductId)" data-price="@Number(p.Price)" data-tax="@Number(p.TaxRate)" data-stock="@p.StockJson">@p.Text</option>
+                    }
+                </select>
+                <small data-availability></small>
+            </td>
+            <td class="num"><input type="number" name="@Name(index, "Quantity")" value="@line.Quantity" min="1" max="1000000" step="1" data-quantity aria-label="Quantity"></td>
+            <td class="num"><input type="number" name="@Name(index, "Price")" value="@Number(line.Price)" min="0" step="0.01" data-unit-price aria-label="@(Model.IsPurchase ? "Unit cost" : "Unit price")"></td>
+            @if (!Model.IsPurchase)
+            {
+                <td class="num"><input type="number" name="@Name(index, "DiscountPercent")" value="@Number(line.DiscountPercent)" min="0" max="100" step="0.01" data-discount aria-label="Discount in percent"></td>
+            }
+            <td class="num" data-line-total></td>
+            <td><button type="button" class="button" data-remove-line aria-label="Remove this line">✕</button></td>
+        </tr>
+    }
+}
+<section class="card" id="line-editor" data-currency="@Options.Value.CurrencySymbol" data-sale="@(Model.IsPurchase ? null : "")">
+    <h2>Products</h2>
+    <div class="table-wrap"><table class="lines">
+        <thead><tr><th>Product</th><th class="num">Quantity</th><th class="num">@(Model.IsPurchase ? "Unit cost" : "Unit price")</th>@if (!Model.IsPurchase) {<th class="num">Discount %</th>}<th class="num">Amount</th><th></th></tr></thead>
+        <tbody>
+        @for (var i = 0; i < Model.Lines.Count; i++)
+        {
+            await Row(i.ToString(), Model.Lines[i]);
+        }
+        </tbody>
+        <tfoot>
+            @if (!Model.IsPurchase)
+            {
+                <tr><th colspan="4">Subtotal</th><td class="num" data-sum="net"></td><td></td></tr>
+                <tr><th colspan="4">@Display.TaxName</th><td class="num" data-sum="tax"></td><td></td></tr>
+            }
+            <tr class="grand"><th colspan="@(Model.IsPurchase ? 3 : 4)">Total@(Model.IsPurchase ? $" before {Display.TaxName}" : "")</th><td class="num" data-sum="total"></td><td></td></tr>
+        </tfoot>
+    </table></div>
+    <button type="button" class="button" data-add-line>Add a line</button>
+</section>
+<template id="line-template">
+    @{ await Row("__index__", new OrderLineInput()); }
+</template>

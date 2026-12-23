@@ -1,0 +1,79 @@
+@model Invoice
+@inject Microsoft.Extensions.Options.IOptions<ErpOptions> Options
+@{ ViewData["Title"] = Model.Number; var company = Options.Value; }
+<div class="page-head no-print"><h1>@Model.Number <partial name="_InvoiceStatus" model="Model" /></h1>
+    <div class="actions"><button type="button" class="button primary" data-print>Print or save as PDF</button><a class="button" asp-controller="SalesOrders" asp-action="Details" asp-route-id="@Model.SalesOrderId">Open @Model.SalesOrder.Number</a></div>
+</div>
+<div class="grid sidebar-right">
+    <article class="card">
+        <div class="invoice-head">
+            <div><h2>@company.CompanyName</h2><p>@company.CompanyAddress</p>
+                @if (company.CompanyTaxNumber != "")
+                {
+                    <p>@company.TaxName no. @company.CompanyTaxNumber</p>
+                }
+            </div>
+            <div class="right"><h2>@(Model.IsVoid ? "VOID " : "")Tax invoice</h2><p>@Model.Number
+Issued @Display.Date(Model.IssueDate)
+Due @Display.Date(Model.DueDate)</p></div>
+        </div>
+        <div class="invoice-head">
+            <div><p class="muted">Bill to</p><p class="strong">@Model.BillToName</p><p>@Model.BillToAddress</p>
+                @if (Model.BillToTaxNumber is not null)
+                {
+                    <p>@company.TaxName no. @Model.BillToTaxNumber</p>
+                }
+            </div>
+            <div class="right"><p>Order @Model.SalesOrder.Number</p><p>@(Model.SalesOrder.CustomerReference is { } r ? $"Your reference: {r}" : "")</p></div>
+        </div>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Product</th><th class="num">Quantity</th><th class="num">Unit price</th><th class="num">Discount</th><th class="num">@company.TaxName</th><th class="num">Amount</th></tr></thead>
+            <tbody>
+            @foreach (var l in Model.SalesOrder.Lines.OrderBy(l => l.Id))
+            {
+                <tr><td>@l.Description<div class="muted small">@l.Product.Sku</div></td><td class="num">@l.Quantity.ToString("N0")</td><td class="num">@Display.Amount(l.UnitPrice)</td><td class="num">@(l.DiscountPercent == 0 ? "–" : l.DiscountPercent.ToString("0.##") + "%")</td><td class="num">@l.TaxRate.ToString("0.##")%</td><td class="num">@Display.Amount(l.Net)</td></tr>
+            }
+            </tbody>
+            <tfoot>
+                <tr><th colspan="5">Subtotal</th><td class="num">@Display.Amount(Model.Subtotal)</td></tr>
+                <tr><th colspan="5">@company.TaxName</th><td class="num">@Display.Amount(Model.Tax)</td></tr>
+                <tr class="grand"><th colspan="5">Total</th><td class="num">@Display.Amount(Model.Total)</td></tr>
+                @if (Model.AmountPaid > 0)
+                {
+                    <tr><th colspan="5">Paid</th><td class="num">@Display.Amount(-Model.AmountPaid)</td></tr>
+                    <tr class="grand"><th colspan="5">Still owed</th><td class="num">@Display.Amount(Model.Balance)</td></tr>
+                }
+            </tfoot>
+        </table></div>
+    </article>
+    <section class="card no-print">
+        <h2>Payments</h2>
+        @if (Model.Payments.Count == 0)
+        {
+            <p class="muted">None yet.</p>
+        }
+        <ul class="plain-list">
+            @foreach (var p in Model.Payments.OrderBy(p => p.Date).ThenBy(p => p.Id))
+            {
+                <li><div><strong>@Display.Amount(p.Amount)</strong><div class="muted small">@Display.Date(p.Date), @p.Method.Label() @p.Reference</div></div>
+                    @if (CurrentUser.IsManager)
+                    {
+                        <form asp-action="RemovePayment" asp-route-id="@p.Id" asp-route-invoiceId="@Model.Id" method="post" data-confirm="Remove this payment? The invoice will show it as owed again."><button class="link">Remove</button></form>
+                    }
+                </li>
+            }
+        </ul>
+        @if (Model.Balance > 0 && CurrentUser.IsManager)
+        {
+            <h2>Record a payment</h2>
+            <form asp-action="Pay" method="post">
+                <input type="hidden" name="InvoiceId" value="@Model.Id"><input type="hidden" name="RowVersion" value="@Convert.ToBase64String(Model.RowVersion)">
+                <div class="field"><label for="Amount">Amount</label><input id="Amount" name="Amount" type="number" step="0.01" min="0.01" max="@Model.Balance.ToString("0.00")" value="@Model.Balance.ToString("0.00")" required></div>
+                <div class="field"><label for="Date">Date</label><input id="Date" name="Date" type="date" value="@Display.Today.ToString("yyyy-MM-dd")" max="@Display.Today.ToString("yyyy-MM-dd")" required></div>
+                <div class="field"><label for="Method">Method</label><select id="Method" name="Method" asp-items="Html.GetEnumSelectList<PaymentMethod>()"></select></div>
+                <div class="field"><label for="Reference">Reference</label><input id="Reference" name="Reference" maxlength="80"></div>
+                <button class="button primary">Record payment</button>
+            </form>
+        }
+    </section>
+</div>

@@ -1,0 +1,9 @@
+@* A drop-down for ViewData options: Model is (field name, key in ViewData, first choice, selected value). *@
+@model (string Name, string Key, string Prompt, int? Selected)
+<select name="@Model.Name" id="@Model.Name" required>
+    <option value="">@Model.Prompt</option>
+    @foreach (var option in (IEnumerable<Option>)ViewData[Model.Key]!)
+    {
+        <option value="@option.Value" selected="@(option.Value == Model.Selected?.ToString())">@option.Text</option>
+    }
+</select>

@@ -1,0 +1,33 @@
+@model SearchResults
+@{ ViewData["Title"] = "Search"; }
+<h1>Search</h1>
+@if (Model.Query.Length < 2)
+{
+    <p class="empty">Type at least two characters.</p>
+}
+else if (Model.IsEmpty)
+{
+    <p class="empty">Nothing matches “@Model.Query”.</p>
+}
+@{
+    void Group<T>(string title, IReadOnlyList<T> items, string controller, Func<T, (int Id, string Text, string? Detail)> show)
+    {
+        if (items.Count == 0) return;
+        <section class="card"><h2>@title</h2><ul class="plain-list">
+            @foreach (var item in items.Select(show))
+            {
+                <li><a class="strong" href="@Url.Action("Details", controller, new { id = item.Id })">@item.Text</a><span class="muted">@item.Detail</span></li>
+            }
+        </ul></section>
+    }
+}
+<div class="grid two">
+    @{
+        Group("Sales orders", Model.Orders, "SalesOrders", o => (o.Id, o.Number, o.Customer.Name));
+        Group("Invoices", Model.Invoices, "Invoices", i => (i.Id, i.Number, i.BillToName));
+        Group("Products", Model.Products, "Products", p => (p.Id, p.Name, p.Sku));
+        Group("Customers", Model.Customers, "Customers", c => (c.Id, c.Name, c.ContactName));
+        Group("Purchase orders", Model.Purchases, "PurchaseOrders", o => (o.Id, o.Number, o.Supplier.Name));
+        Group("Suppliers", Model.Suppliers, "Suppliers", s => (s.Id, s.Name, s.ContactName));
+    }
+</div>

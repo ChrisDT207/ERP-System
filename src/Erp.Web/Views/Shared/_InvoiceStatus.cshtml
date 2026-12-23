@@ -1,0 +1,9 @@
+@model Invoice
+@if (Model.IsOverdue(Display.Today))
+{
+    <span class="badge bad">Overdue</span>
+}
+else
+{
+    <span class="@Model.Status.BadgeClass()">@Model.Status.Label()</span>
+}

@@ -1,0 +1,13 @@
+@model StockAdjustmentInput
+@{ ViewData["Title"] = "Adjust stock"; }
+<h1>Adjust stock</h1>
+<form asp-action="Adjust" method="post" class="card form">
+    <div asp-validation-summary="ModelOnly" class="form-error"></div>
+    <div class="field wide"><label asp-for="ProductId"></label><partial name="_Select" model="@((nameof(Model.ProductId), "Products", "Choose a product", (int?)Model.ProductId))" /><span asp-validation-for="ProductId"></span></div>
+    <div class="field wide"><label asp-for="WarehouseId"></label><partial name="_Select" model="@((nameof(Model.WarehouseId), "Warehouses", "Choose a warehouse", (int?)Model.WarehouseId))" /><span asp-validation-for="WarehouseId"></span></div>
+    <div class="field"><label asp-for="Mode"></label><select asp-for="Mode" asp-items="Html.GetEnumSelectList<AdjustmentMode>()"></select></div>
+    <div class="field"><label asp-for="Quantity"></label><input asp-for="Quantity" min="0" required><span asp-validation-for="Quantity"></span></div>
+    <div class="field wide"><label asp-for="Reason"></label><input asp-for="Reason" required list="reasons"><small>Kept in the stock history.</small><span asp-validation-for="Reason"></span></div>
+    <datalist id="reasons"><option value="Stock count"></option><option value="Damaged"></option><option value="Lost or stolen"></option><option value="Found"></option><option value="Used internally"></option></datalist>
+    <div class="actions wide"><button class="button primary">Adjust stock</button><a class="button" asp-controller="Products" asp-action="Index">Cancel</a></div>
+</form>

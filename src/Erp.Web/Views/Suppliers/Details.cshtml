@@ -1,0 +1,29 @@
+@model SupplierDetails
+@{ var s = Model.Supplier; ViewData["Title"] = s.Name; }
+<div class="page-head"><h1>@s.Name @if (!s.IsActive) {<span class="badge quiet">Inactive</span>}</h1>
+    @if (CurrentUser.IsManager)
+    {
+        <div class="actions"><a class="button primary" asp-controller="PurchaseOrders" asp-action="Create" asp-route-supplier="@s.Id">New purchase order</a><a class="button" asp-action="Edit" asp-route-id="@s.Id">Edit</a></div>
+    }
+</div>
+<div class="grid sidebar-right">
+    <div>
+        <section class="card"><h2>Latest purchase orders</h2>
+            <div class="table-wrap"><table><thead><tr><th>Order</th><th>Date</th><th>Expected</th><th>Status</th></tr></thead><tbody>
+            @foreach (var o in Model.Orders)
+            {
+                <tr><td><a class="strong" asp-controller="PurchaseOrders" asp-action="Details" asp-route-id="@o.Id">@o.Number</a></td><td>@Display.Date(o.OrderDate)</td><td>@Display.Date(o.ExpectedDate)</td><td><span class="@o.Status.BadgeClass()">@o.Status.Label()</span></td></tr>
+            }
+            </tbody></table></div>
+        </section>
+        <section class="card"><h2>Preferred supplier for</h2>
+            <ul class="plain-list">
+                @foreach (var p in Model.Products)
+                {
+                    <li><a asp-controller="Products" asp-action="Details" asp-route-id="@p.Id">@p.Name</a><span class="muted">@p.Sku</span></li>
+                }
+            </ul>
+        </section>
+    </div>
+    <partial name="_PartnerCard" model="s" />
+</div>

@@ -1,0 +1,20 @@
+@model Partner
+<section class="card">
+    <h2>Details</h2>
+    <dl>
+        <dt>Person</dt><dd>@(Model.ContactName ?? "–")</dd>
+        <dt>Email</dt><dd>@if (Model.Email is null) {<text>–</text>} else {<a href="mailto:@Model.Email">@Model.Email</a>}</dd>
+        <dt>Phone</dt><dd>@(Model.Phone ?? "–")</dd>
+        <dt>Address</dt><dd>@(Model.Address ?? "–")</dd>
+        <dt>@Display.TaxName no.</dt><dd>@(Model.TaxNumber ?? "–")</dd>
+        <dt>Terms</dt><dd>@Model.PaymentTermsDays days</dd>
+        @if (Model is Supplier s)
+        {
+            <dt>Lead time</dt><dd>@s.LeadTimeDays days</dd>
+        }
+    </dl>
+    @if (Model.Notes is not null)
+    {
+        <p class="prose">@Model.Notes</p>
+    }
+</section>

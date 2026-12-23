@@ -1,0 +1,12 @@
+@model WarehouseInput
+@{ var isNew = Model.Id == 0; ViewData["Title"] = isNew ? "Add warehouse" : "Edit warehouse"; }
+<h1>@ViewData["Title"]</h1>
+<form method="post" class="card form">
+    <div asp-validation-summary="ModelOnly" class="form-error"></div>
+    <input type="hidden" asp-for="RowVersion">
+    <div class="field"><label asp-for="Name"></label><input asp-for="Name" required><span asp-validation-for="Name"></span></div>
+    <div class="field"><label asp-for="Code"></label><input asp-for="Code" required><small>Short, such as JHB.</small><span asp-validation-for="Code"></span></div>
+    <div class="field wide"><label asp-for="Address"></label><input asp-for="Address"><span asp-validation-for="Address"></span></div>
+    <div class="wide"><label class="check"><input asp-for="IsActive"> In use</label><span asp-validation-for="IsActive"></span></div>
+    <div class="actions wide"><button class="button primary">@(isNew ? "Add warehouse" : "Save changes")</button><a class="button" asp-action="Index">Cancel</a></div>
+</form>

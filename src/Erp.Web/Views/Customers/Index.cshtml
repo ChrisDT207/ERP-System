@@ -1,0 +1,30 @@
+@model PagedList<Customer>
+@{ ViewData["Title"] = "Customers"; var query = Context.Request.Query; var inactive = query["inactive"] == "true"; }
+<div class="page-head"><h1>Customers</h1>
+    @if (CurrentUser.CanSell)
+    {
+        <a class="button primary" asp-action="Create">Add customer</a>
+    }
+</div>
+<form method="get" class="filters" data-autosubmit>
+    <label>Search<input type="search" name="q" value="@query["q"]" placeholder="Name, person, email or phone"></label>
+    <label>Show<select name="inactive"><option value="false">Active</option><option value="true" selected="@inactive">Inactive</option></select></label>
+    <button class="button">Filter</button>
+</form>
+@if (Model.Total == 0)
+{
+    <p class="empty">No customers match. <a href="?">Clear the filters</a>.</p>
+}
+else
+{
+    <div class="table-wrap"><table>
+        <thead><tr><th>Name</th><th>Contact person</th><th>Email</th><th>Phone</th><th class="num">Payment terms</th></tr></thead>
+        <tbody>
+        @foreach (var p in Model.Items)
+        {
+            <tr><td><a class="strong" asp-action="Details" asp-route-id="@p.Id">@p.Name</a></td><td>@p.ContactName</td><td>@p.Email</td><td class="nowrap">@p.Phone</td><td class="num">@p.PaymentTermsDays days</td></tr>
+        }
+        </tbody>
+    </table></div>
+    <partial name="_Pager" model="Model" />
+}

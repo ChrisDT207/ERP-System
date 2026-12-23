@@ -1,0 +1,26 @@
+@model IReadOnlyList<StockMovement>
+<div class="table-wrap"><table>
+    <thead><tr><th>When</th><th>Product</th><th>Warehouse</th><th>Type</th><th class="num">Change</th><th class="num">Balance</th><th>Order or note</th><th>By</th></tr></thead>
+    <tbody>
+    @foreach (var m in Model)
+    {
+        <tr><td class="nowrap">@Display.DateAndTime(m.At)</td><td><a asp-controller="Products" asp-action="Details" asp-route-id="@m.ProductId">@m.Product.Name</a></td><td>@m.Warehouse.Name</td><td class="nowrap">@m.Type.Label()</td>
+            <td class="num @(m.Quantity > 0 ? "text-good" : "text-bad")">@m.Quantity.ToString("+#,0;-#,0")</td><td class="num">@m.BalanceAfter.ToString("N0")</td>
+            <td>
+                @if (m.SalesOrder is not null)
+                {
+                    <a asp-controller="SalesOrders" asp-action="Details" asp-route-id="@m.SalesOrderId">@m.SalesOrder.Number</a>
+                }
+                @if (m.PurchaseOrder is not null && CurrentUser.CanHandleStock)
+                {
+                    <a asp-controller="PurchaseOrders" asp-action="Details" asp-route-id="@m.PurchaseOrderId">@m.PurchaseOrder.Number</a>
+                }
+                else if (m.PurchaseOrder is not null)
+                {
+                    @m.PurchaseOrder.Number
+                }
+                @m.Note
+            </td><td>@m.UserName</td></tr>
+    }
+    </tbody>
+</table></div>

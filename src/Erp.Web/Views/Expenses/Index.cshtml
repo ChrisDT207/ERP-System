@@ -1,0 +1,29 @@
+@model PagedList<Expense>
+@{ ViewData["Title"] = "Expenses"; var query = Context.Request.Query; }
+<div class="page-head"><div><h1>Expenses</h1><p class="muted">Running costs. Stock purchases don’t belong here: their cost counts when the goods are sold.</p></div><a class="button primary" asp-action="Create">Add expense</a></div>
+<form method="get" class="filters" data-autosubmit>
+    <label>Search<input type="search" name="q" value="@query["q"]" placeholder="Description or reference"></label>
+    <label>Category<select name="category"><partial name="_EnumFilter" model="@((typeof(ExpenseCategory), query["category"].ToString()))" /></select></label>
+    <label>From<input type="date" name="from" value="@query["from"]"></label>
+    <label>To<input type="date" name="to" value="@query["to"]"></label>
+    <button class="button">Filter</button>
+</form>
+@if (Model.Total == 0)
+{
+    <p class="empty">No expenses match. <a href="?">Clear the filters</a> or <a asp-action="Create">add an expense</a>.</p>
+}
+else
+{
+    <div class="table-wrap"><table>
+        <thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Paid by</th><th>Reference</th><th class="num">Amount</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var e in Model.Items)
+        {
+            <tr><td class="nowrap">@Display.Date(e.Date)</td><td><a class="strong" asp-action="Edit" asp-route-id="@e.Id">@e.Description</a></td><td>@e.Category.Label()</td><td>@e.Method.Label()</td><td>@e.Reference</td><td class="num">@Display.Amount(e.Amount)</td>
+                <td><form asp-action="Delete" asp-route-id="@e.Id" method="post" data-confirm="Delete “@e.Description”?"><button class="link">Delete</button></form></td></tr>
+        }
+        </tbody>
+        <tfoot><tr class="grand"><th colspan="5">Total of all @Model.Total</th><td class="num">@Display.Amount((decimal)ViewData["Sum"]!)</td><td></td></tr></tfoot>
+    </table></div>
+    <partial name="_Pager" model="Model" />
+}

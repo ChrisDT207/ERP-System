@@ -1,0 +1,38 @@
+@model PagedList<ProductRow>
+@{ ViewData["Title"] = "Products"; var query = Context.Request.Query; var show = query["show"].ToString(); }
+<div class="page-head"><h1>Products</h1>
+    @if (CurrentUser.IsManager)
+    {
+        <a class="button primary" asp-action="Create">Add product</a>
+    }
+</div>
+<form method="get" class="filters" data-autosubmit>
+    <label>Search<input type="search" name="q" value="@query["q"]" placeholder="Name, SKU or category"></label>
+    <label>Category<select name="category"><option value="">Any</option>
+        @foreach (var c in (List<string>)ViewData["Categories"]!)
+        {
+            <option value="@c" selected="@(query["category"] == c)">@c</option>
+        }
+    </select></label>
+    <label>Show<select name="show"><option value="">Active</option><option value="out" selected="@(show == "out")">Out of stock</option><option value="inactive" selected="@(show == "inactive")">Inactive</option></select></label>
+    <button class="button">Filter</button>
+</form>
+@if (Model.Total == 0)
+{
+    <p class="empty">No products match. <a href="?">Clear the filters</a>.</p>
+}
+else
+{
+    <div class="table-wrap"><table>
+        <thead><tr><th>@Html.SortLink("Product", "name", "name")</th><th>@Html.SortLink("SKU", "sku", "name")</th><th>Category</th><th class="num">@Html.SortLink("Price", "price", "name")</th><th class="num">On hand</th><th class="num">Reserved</th><th class="num">@Html.SortLink("Available", "available", "name")</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var r in Model.Items)
+        {
+            <tr><td><a class="strong" asp-action="Details" asp-route-id="@r.Product.Id">@r.Product.Name</a></td><td class="nowrap">@r.Product.Sku</td><td>@r.Product.Category</td><td class="num">@Display.Amount(r.Product.SalePrice)</td>
+                <td class="num">@r.OnHand.ToString("N0")</td><td class="num">@r.Reserved.ToString("N0")</td><td class="num strong">@r.Available.ToString("N0")</td>
+                <td>@if (r.Product.IsActive && r.Available <= 0) {<span class="badge bad">Out of stock</span>} else if (r.IsLow) {<span class="badge warn">Low</span>}</td></tr>
+        }
+        </tbody>
+    </table></div>
+    <partial name="_Pager" model="Model" />
+}

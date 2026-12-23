@@ -1,0 +1,30 @@
+@model PagedList<Invoice>
+@{ ViewData["Title"] = "Invoices"; var query = Context.Request.Query; var show = query["show"].ToString(); }
+<h1>Invoices</h1>
+<form method="get" class="filters" data-autosubmit>
+    <label>Search<input type="search" name="q" value="@query["q"]" placeholder="Invoice, order or customer"></label>
+    <label>Show<select name="show"><option value="">All</option>
+        @foreach (var (value, text) in new[] { ("open", "Not fully paid"), ("overdue", "Overdue"), ("paid", "Paid"), ("void", "Void") })
+        {
+            <option value="@value" selected="@(show == value)">@text</option>
+        }
+    </select></label>
+    <button class="button">Filter</button>
+</form>
+@if (Model.Total == 0)
+{
+    <p class="empty">No invoices match. They are created when a sales order is fulfilled. <a href="?">Clear the filters</a>.</p>
+}
+else
+{
+    <div class="table-wrap"><table>
+        <thead><tr><th>Invoice</th><th>Customer</th><th>Order</th><th>Issued</th><th>Due</th><th>Status</th><th class="num">Total</th><th class="num">Balance</th></tr></thead>
+        <tbody>
+        @foreach (var i in Model.Items)
+        {
+            <tr><td><a class="strong nowrap" asp-action="Details" asp-route-id="@i.Id">@i.Number</a></td><td>@i.BillToName</td><td class="nowrap"><a asp-controller="SalesOrders" asp-action="Details" asp-route-id="@i.SalesOrderId">@i.SalesOrder.Number</a></td><td class="nowrap">@Display.Date(i.IssueDate)</td><td class="nowrap">@Display.Date(i.DueDate)</td><td><partial name="_InvoiceStatus" model="i" /></td><td class="num">@Display.Amount(i.Total)</td><td class="num">@Display.Amount(i.Balance)</td></tr>
+        }
+        </tbody>
+    </table></div>
+    <partial name="_Pager" model="Model" />
+}

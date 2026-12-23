@@ -1,0 +1,17 @@
+@model (string Controller, IReadOnlyList<RankedRow> Rows)
+@if (Model.Rows.Count == 0)
+{
+    <p class="muted">Nothing was sold in this period.</p>
+}
+else
+{
+    <div class="table-wrap"><table>
+        <thead><tr><th>Name</th><th class="num">Units</th><th class="num">Revenue</th><th class="num">Profit</th><th class="num">Margin</th></tr></thead>
+        <tbody>
+        @foreach (var r in Model.Rows)
+        {
+            <tr><td><a asp-controller="@Model.Controller" asp-action="Details" asp-route-id="@r.Id">@r.Name</a></td><td class="num">@r.Quantity.ToString("N0")</td><td class="num">@Display.Amount(r.Revenue)</td><td class="num">@Display.Amount(OrderMath.Round(r.Profit))</td><td class="num">@r.Margin.ToString("0%")</td></tr>
+        }
+        </tbody>
+    </table></div>
+}

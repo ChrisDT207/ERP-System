@@ -1,0 +1,18 @@
+@model SupplierInput
+@{ var isNew = Model.Id == 0; ViewData["Title"] = isNew ? "Add supplier" : "Edit supplier"; }
+<h1>@ViewData["Title"]</h1>
+<form method="post" class="card form">
+    <div asp-validation-summary="ModelOnly" class="form-error"></div>
+    <input type="hidden" asp-for="RowVersion">
+    <div class="field wide"><label asp-for="Name"></label><input asp-for="Name" required><span asp-validation-for="Name"></span></div>
+    <div class="field"><label asp-for="ContactName"></label><input asp-for="ContactName"><span asp-validation-for="ContactName"></span></div>
+    <div class="field"><label asp-for="Email"></label><input asp-for="Email"><span asp-validation-for="Email"></span></div>
+    <div class="field"><label asp-for="Phone"></label><input asp-for="Phone" type="tel"><span asp-validation-for="Phone"></span></div>
+    <div class="field"><label asp-for="TaxNumber">@Display.TaxName number</label><input asp-for="TaxNumber"><span asp-validation-for="TaxNumber"></span></div>
+    <div class="field wide"><label asp-for="Address"></label><input asp-for="Address"><span asp-validation-for="Address"></span></div>
+    <div class="field"><label asp-for="PaymentTermsDays"></label><input asp-for="PaymentTermsDays" min="0" max="365" required><span asp-validation-for="PaymentTermsDays"></span></div>
+    <div class="field"><label asp-for="LeadTimeDays"></label><input asp-for="LeadTimeDays" min="0" max="365" required><small>From order to delivery.</small><span asp-validation-for="LeadTimeDays"></span></div>
+    <div class="field wide"><label asp-for="Notes"></label><textarea asp-for="Notes" rows="3"></textarea><span asp-validation-for="Notes"></span></div>
+    <label class="check wide"><input asp-for="IsActive"> Active: can be chosen on new orders</label>
+    <div class="actions wide"><button class="button primary">@(isNew ? "Add supplier" : "Save changes")</button><a class="button" asp-action="@(isNew ? "Index" : "Details")" asp-route-id="@(isNew ? null : Model.Id)">Cancel</a></div>
+</form>

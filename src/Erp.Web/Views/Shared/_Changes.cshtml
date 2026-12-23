@@ -1,0 +1,9 @@
+@model string
+@using System.Text.Json
+@if (!string.IsNullOrEmpty(Model))
+{
+    @foreach (var (field, values) in JsonSerializer.Deserialize<Dictionary<string, string?[]>>(Model)!)
+    {
+        <div><strong>@field</strong>: @(values[0] ?? "empty") → @(values[1] ?? "empty")</div>
+    }
+}

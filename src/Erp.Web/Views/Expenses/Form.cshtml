@@ -1,0 +1,14 @@
+@model ExpenseInput
+@{ var isNew = Model.Id == 0; ViewData["Title"] = isNew ? "Add expense" : "Edit expense"; }
+<h1>@ViewData["Title"]</h1>
+<form method="post" class="card form">
+    <div asp-validation-summary="ModelOnly" class="form-error"></div>
+    <input type="hidden" asp-for="RowVersion">
+    <div class="field wide"><label asp-for="Description"></label><input asp-for="Description" required><span asp-validation-for="Description"></span></div>
+    <div class="field"><label asp-for="Amount"></label><input asp-for="Amount" type="number" step="0.01" min="0.01" required value="@(Model.Amount == 0 ? "" : Model.Amount.ToString("0.00"))"><small>Before any @Display.TaxName you can claim back.</small><span asp-validation-for="Amount"></span></div>
+    <div class="field"><label asp-for="Date"></label><input asp-for="Date" type="date" value="@Model.Date.ToString("yyyy-MM-dd")" required><span asp-validation-for="Date"></span></div>
+    <div class="field"><label asp-for="Category"></label><select asp-for="Category" asp-items="Html.GetEnumSelectList<ExpenseCategory>()"></select></div>
+    <div class="field"><label asp-for="Method"></label><select asp-for="Method" asp-items="Html.GetEnumSelectList<PaymentMethod>()"></select></div>
+    <div class="field wide"><label asp-for="Reference"></label><input asp-for="Reference"><span asp-validation-for="Reference"></span></div>
+    <div class="actions wide"><button class="button primary">@(isNew ? "Add expense" : "Save changes")</button><a class="button" asp-action="Index">Cancel</a></div>
+</form>

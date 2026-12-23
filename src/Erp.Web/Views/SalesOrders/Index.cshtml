@@ -1,0 +1,30 @@
+@model PagedList<SalesOrder>
+@{ ViewData["Title"] = "Sales orders"; var query = Context.Request.Query; }
+<div class="page-head"><h1>Sales orders</h1>
+    @if (CurrentUser.CanSell)
+    {
+        <a class="button primary" asp-action="Create">New sales order</a>
+    }
+</div>
+<form method="get" class="filters" data-autosubmit>
+    <label>Search<input type="search" name="q" value="@query["q"]" placeholder="Number or customer"></label>
+    <label>Status<select name="status"><partial name="_EnumFilter" model="@((typeof(SalesOrderStatus), query["status"].ToString()))" /></select></label>
+    <button class="button">Filter</button>
+</form>
+@if (Model.Total == 0)
+{
+    <p class="empty">No orders match. <a href="?">Clear the filters</a>.</p>
+}
+else
+{
+    <div class="table-wrap"><table>
+        <thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Required by</th><th>Warehouse</th><th>Status</th><th class="num">Total</th></tr></thead>
+        <tbody>
+        @foreach (var o in Model.Items)
+        {
+            <tr><td><a class="strong nowrap" asp-action="Details" asp-route-id="@o.Id">@o.Number</a></td><td>@o.Customer.Name</td><td class="nowrap">@Display.Date(o.OrderDate)</td><td class="nowrap">@Display.Date(o.RequiredDate)</td><td>@o.Warehouse.Name</td><td><span class="@o.Status.BadgeClass()">@o.Status.Label()</span></td><td class="num">@Display.Amount(o.Total)</td></tr>
+        }
+        </tbody>
+    </table></div>
+    <partial name="_Pager" model="Model" />
+}

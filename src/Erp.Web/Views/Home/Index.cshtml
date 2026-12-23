@@ -1,0 +1,105 @@
+@model Dashboard
+@{
+    ViewData["Title"] = "Dashboard";
+    var f = Model.Figures;
+    var today = Display.Today;
+}
+<div class="page-head"><h1>Dashboard</h1>
+    <div class="actions">
+        @if (CurrentUser.CanSell)
+        {
+            <a class="button primary" asp-controller="SalesOrders" asp-action="Create">New sales order</a>
+        }
+        @if (CurrentUser.IsManager)
+        {
+            <a class="button" asp-controller="PurchaseOrders" asp-action="Create">New purchase order</a>
+        }
+    </div>
+</div>
+<div class="tiles">
+    @if (f is not null)
+    {
+        <div class="tile"><span>Revenue this month</span><strong>@Display.MoneyShort(f.ThisMonth.Revenue)</strong>
+            <span>
+                @if (f.LastMonthToDate > 0)
+                {
+                    var change = (f.ThisMonth.Revenue - f.LastMonthToDate) / f.LastMonthToDate;
+                    <span class="@(change >= 0 ? "up" : "down")">@change.ToString("+0%;-0%;0%")</span>
+                    @:against the same days last month
+                }
+                else
+                {
+                    @:before @Display.TaxName
+                }
+            </span></div>
+        <div class="tile"><span>Customers owe</span><strong>@Display.MoneyShort(f.Receivables.Total)</strong>
+            <span>@if (f.Receivables.Overdue > 0) {<a class="text-bad" asp-controller="Invoices" asp-action="Index" asp-route-show="overdue">@Display.MoneyShort(f.Receivables.Overdue) overdue</a>} else {<text>nothing overdue</text>}</span></div>
+        <div class="tile"><span>Stock value</span><strong>@Display.MoneyShort(f.StockValue)</strong><span>at average cost</span></div>
+    }
+    <div class="tile"><span>Orders to ship</span><strong>@Model.ToShipCount</strong><span><a asp-controller="SalesOrders" asp-action="Index" asp-route-status="Confirmed">See confirmed orders</a></span></div>
+    <div class="tile"><span>Low on stock</span><strong>@Model.LowStockCount</strong><span>
+        @if (CurrentUser.CanHandleStock) {<a asp-controller="Stock" asp-action="Reorder">Open the reorder list</a>} else {<text>products</text>}</span></div>
+</div>
+<div class="grid two">
+    @if (f is not null)
+    {
+        <section class="card">
+            <h2>Revenue, last 12 months</h2>
+            <partial name="_ColumnChart" model="@f.Months.Select(m => new ChartPoint(m.Month.ToString("MMM"), m.Revenue, Display.Money(m.Revenue), $"{m.Month:MMM yyyy}: {Display.Money(m.Revenue)}")).ToList()" />
+        </section>
+    }
+    <section class="card">
+        <h2>Ready to ship</h2>
+        @if (Model.ToShip.Count == 0)
+        {
+            <p class="muted">No confirmed orders are waiting.</p>
+        }
+        <ul class="plain-list">
+            @foreach (var o in Model.ToShip)
+            {
+                <li><div><a class="strong" asp-controller="SalesOrders" asp-action="Details" asp-route-id="@o.Id">@o.Number</a> @o.Customer.Name<div class="muted small">From @o.Warehouse.Name</div></div>
+                    <span class="nowrap @(o.RequiredDate < today ? "text-bad" : "muted")">@(o.RequiredDate is null ? "No date" : Display.Date(o.RequiredDate))</span></li>
+            }
+        </ul>
+    </section>
+    <section class="card">
+        <h2>Low on stock</h2>
+        @if (Model.LowStock.Count == 0)
+        {
+            <p class="muted">Every product is above its reorder level.</p>
+        }
+        <ul class="plain-list">
+            @foreach (var r in Model.LowStock)
+            {
+                <li><div><a class="strong" asp-controller="Products" asp-action="Details" asp-route-id="@r.Product.Id">@r.Product.Name</a><div class="muted small">Reorder at @r.Product.ReorderLevel.ToString("N0")@(r.Incoming > 0 ? $", {r.Incoming:N0} on order" : "")</div></div>
+                    <span class="badge @(r.Available <= 0 ? "bad" : "warn")">@r.Available.ToString("N0") left</span></li>
+            }
+        </ul>
+    </section>
+    @if (CurrentUser.CanHandleStock)
+    {
+        <section class="card">
+            <h2>Expected deliveries</h2>
+            @if (Model.ToReceive.Count == 0)
+            {
+                <p class="muted">Nothing is on order.</p>
+            }
+            <ul class="plain-list">
+                @foreach (var o in Model.ToReceive)
+                {
+                    <li><div><a class="strong" asp-controller="PurchaseOrders" asp-action="Details" asp-route-id="@o.Id">@o.Number</a> @o.Supplier.Name</div>
+                        <span class="nowrap @(o.ExpectedDate < today ? "text-bad" : "muted")">@Display.Date(o.ExpectedDate)</span></li>
+                }
+            </ul>
+        </section>
+    }
+    <section class="card">
+        <h2>Latest stock movements</h2>
+        <ul class="plain-list">
+            @foreach (var m in Model.Movements)
+            {
+                <li><div>@m.Product.Name<div class="muted small">@m.Type.Label(), @m.Warehouse.Name, @Display.DateAndTime(m.At)</div></div><span class="num @(m.Quantity > 0 ? "text-good" : "text-bad")">@m.Quantity.ToString("+#,0;-#,0")</span></li>
+            }
+        </ul>
+    </section>
+</div>

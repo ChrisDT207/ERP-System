@@ -1,0 +1,87 @@
+@model PurchaseOrderDetails
+@{
+    var o = Model.Order;
+    ViewData["Title"] = o.Number;
+    var isDraft = o.Status == PurchaseOrderStatus.Draft;
+    var canReceive = o.Status is PurchaseOrderStatus.Ordered or PurchaseOrderStatus.PartlyReceived;
+    var showCost = CurrentUser.IsManager;
+}
+<div class="page-head"><h1>@o.Number <span class="@o.Status.BadgeClass()">@o.Status.Label()</span></h1>
+    @if (CurrentUser.IsManager)
+    {
+        <div class="actions">
+            @if (isDraft)
+            {
+                <form asp-action="Place" asp-route-id="@o.Id" method="post"><button class="button primary">Mark as placed</button></form>
+                <a class="button" asp-action="Edit" asp-route-id="@o.Id">Edit</a>
+            }
+            @if (isDraft || canReceive)
+            {
+                var partly = o.Status == PurchaseOrderStatus.PartlyReceived;
+                <form asp-action="Cancel" asp-route-id="@o.Id" method="post" data-confirm="@(partly ? "Close this order? The goods that have not arrived are no longer expected." : $"Cancel {o.Number}? This cannot be undone.")"><button class="button danger">@(partly ? "Close short" : "Cancel order")</button></form>
+            }
+        </div>
+    }
+</div>
+<div class="grid sidebar-right">
+    <form asp-action="Receive" asp-route-id="@o.Id" method="post" class="card">
+        <input type="hidden" name="RowVersion" value="@Convert.ToBase64String(o.RowVersion)">
+        <h2>Products</h2>
+        <div class="table-wrap"><table class="receive">
+            <thead><tr><th>Product</th><th class="num">Ordered</th><th class="num">Received</th>@if (showCost) {<th class="num">Unit cost</th><th class="num">Amount</th>}@if (canReceive) {<th class="num">Arrived now</th>}</tr></thead>
+            <tbody>
+            @foreach (var l in o.Lines.OrderBy(l => l.Id))
+            {
+                <tr><td><a asp-controller="Products" asp-action="Details" asp-route-id="@l.ProductId">@l.Product.Name</a><div class="muted small">@l.Product.Sku</div></td><td class="num">@l.Quantity.ToString("N0")</td><td class="num">@l.ReceivedQuantity.ToString("N0")</td>
+                    @if (showCost)
+                    {
+                        <td class="num">@Display.Amount(l.UnitCost)</td><td class="num">@Display.Amount(l.Quantity * l.UnitCost)</td>
+                    }
+                    @if (canReceive)
+                    {
+                        <td class="num">@if (l.Outstanding > 0) {<input type="number" name="Quantities[@l.Id]" min="0" max="@l.Outstanding" step="1" placeholder="0" aria-label="Arrived now: @l.Product.Name">} else {<span class="text-good">Complete</span>}</td>
+                    }
+                </tr>
+            }
+            </tbody>
+            @if (showCost)
+            {
+                <tfoot><tr class="grand"><th colspan="4">Total before @Display.TaxName</th><td class="num">@Display.Amount(o.Total)</td></tr></tfoot>
+            }
+        </table></div>
+        @if (canReceive)
+        {
+            <div class="pay">
+                <label>Delivery note number<input name="DeliveryNote" maxlength="100"></label>
+                <button type="button" class="button" data-receive-all>Fill in everything</button>
+                <button class="button primary">Book delivery</button>
+            </div>
+        }
+    </form>
+    <section class="card">
+        <h2>Details</h2>
+        <dl>
+            <dt>Supplier</dt><dd><a asp-controller="Suppliers" asp-action="Details" asp-route-id="@o.SupplierId">@o.Supplier.Name</a></dd>
+            <dt>Deliver to</dt><dd>@o.Warehouse.Name</dd>
+            <dt>Date</dt><dd>@Display.Date(o.OrderDate)</dd>
+            <dt>Expected</dt><dd>@Display.Date(o.ExpectedDate)</dd>
+        </dl>
+        @if (o.Notes is not null)
+        {
+            <p class="prose">@o.Notes</p>
+        }
+    </section>
+</div>
+@if (Model.Deliveries.Count > 0)
+{
+    <section class="card"><h2>Deliveries</h2><ul class="plain-list">
+        @foreach (var m in Model.Deliveries)
+        {
+            <li><div>@m.Quantity.ToString("N0") × @m.Product.Name<div class="muted small">@m.Note</div></div><span class="muted nowrap">@Display.DateAndTime(m.At), @m.UserName</span></li>
+        }
+    </ul></section>
+}
+@if (CurrentUser.IsManager)
+{
+    <partial name="_History" model="Model.History" />
+}

@@ -1,0 +1,30 @@
+@model PagedList<StockMovement>
+@{ ViewData["Title"] = "Stock history"; var query = Context.Request.Query; }
+<div class="page-head"><h1>Stock history</h1>
+    @if (CurrentUser.IsManager)
+    {
+        <form method="post" asp-action="ExportMovements" asp-all-route-data="@query.Where(p => p.Key != "page").ToDictionary(p => p.Key, p => p.Value.ToString())" data-download><button class="button">Export as CSV</button></form>
+    }
+</div>
+<form method="get" class="filters" data-autosubmit>
+    <label>Search<input type="search" name="q" value="@query["q"]" placeholder="Product, SKU, order or note"></label>
+    <label>Type<select name="type"><partial name="_EnumFilter" model="@((typeof(MovementType), query["type"].ToString()))" /></select></label>
+    <label>Warehouse<select name="warehouse"><option value="">Any</option>
+        @foreach (var w in (List<Option>)ViewData["Warehouses"]!)
+        {
+            <option value="@w.Value" selected="@(query["warehouse"] == w.Value)">@w.Text</option>
+        }
+    </select></label>
+    <label>From<input type="date" name="from" value="@query["from"]"></label>
+    <label>To<input type="date" name="to" value="@query["to"]"></label>
+    <button class="button">Filter</button>
+</form>
+@if (Model.Total == 0)
+{
+    <p class="empty">No movements match. <a href="?">Clear the filters</a>.</p>
+}
+else
+{
+    <partial name="_Movements" model="Model.Items" />
+    <partial name="_Pager" model="Model" />
+}

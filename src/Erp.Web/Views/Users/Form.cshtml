@@ -1,0 +1,20 @@
+@model UserInput
+@{ var isNew = Model.Id is null; var isSelf = Model.Id == CurrentUser.Id; ViewData["Title"] = isNew ? "Add user" : "Edit user"; }
+<h1>@ViewData["Title"]</h1>
+<form method="post" class="card form">
+    <div asp-validation-summary="ModelOnly" class="form-error"></div>
+    <div class="field"><label asp-for="FullName"></label><input asp-for="FullName" required><span asp-validation-for="FullName"></span></div>
+    <div class="field"><label asp-for="Email"></label><input asp-for="Email" required autocomplete="off"><span asp-validation-for="Email"></span></div>
+    <div class="field"><label asp-for="Role"></label><select asp-for="Role">
+        @foreach (var role in Roles.All)
+        {
+            <option value="@role">@role</option>
+        }
+    </select><small>Sales handles customers and sales orders. Warehouse ships, receives and counts stock. Managers do both, plus purchasing, expenses and reports. Admins also manage users.</small><span asp-validation-for="Role"></span></div>
+    @if (!isSelf)
+    {
+        <div class="field"><label asp-for="Password">@(isNew ? "Temporary password" : "Reset password")</label><input asp-for="Password" type="password" autocomplete="new-password" minlength="10" required="@isNew"><small>@(isNew ? "" : "Leave empty to keep the current one. ")At least 10 characters; they must change it when they sign in.</small><span asp-validation-for="Password"></span></div>
+    }
+    <label class="check wide"><input asp-for="IsActive"> Can sign in</label>
+    <div class="actions wide"><button class="button primary">@(isNew ? "Add user" : "Save changes")</button><a class="button" asp-action="Index">Cancel</a></div>
+</form>

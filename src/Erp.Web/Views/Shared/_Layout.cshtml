@@ -1,0 +1,86 @@
+@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var controller = (string?)ViewContext.RouteData.Values["controller"];
+    var action = (string?)ViewContext.RouteData.Values["action"];
+    string? Current(params string[] names) => names.Contains(controller) ? "page" : null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@ViewData["Title"] · ERP</title>
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+    <script src="~/js/site.js" type="module" asp-append-version="true"></script>
+</head>
+<body class="@(signedIn ? "app" : "signed-out")">
+<a class="skip" href="#main">Skip to content</a>
+@if (signedIn)
+{
+    <header class="sidebar">
+        <a class="brand" asp-controller="Home" asp-action="Index"><img src="~/favicon.svg" alt="" width="24" height="24"> ERP</a>
+        <button type="button" class="button menu-toggle" aria-expanded="false" aria-controls="menu">Menu</button>
+        <div id="menu" class="menu">
+            <form class="search" role="search" asp-controller="Home" asp-action="Search" method="get">
+                <input type="search" name="q" placeholder="Search everything" aria-label="Search products, orders, invoices and people" value="@Context.Request.Query["q"]">
+            </form>
+            <nav aria-label="Main">
+                <a asp-controller="Home" asp-action="Index" aria-current="@Current("Home")">Dashboard</a>
+                <span class="nav-heading">Sales</span>
+                <a asp-controller="SalesOrders" asp-action="Index" aria-current="@Current("SalesOrders")">Sales orders</a>
+                @if (CurrentUser.CanSell)
+                {
+                    <a asp-controller="Invoices" asp-action="Index" aria-current="@Current("Invoices")">Invoices</a>
+                    <a asp-controller="Customers" asp-action="Index" aria-current="@Current("Customers")">Customers</a>
+                }
+                <span class="nav-heading">Inventory</span>
+                <a asp-controller="Products" asp-action="Index" aria-current="@Current("Products")">Products</a>
+                <a asp-controller="Stock" asp-action="Movements" aria-current="@(action == "Movements" ? "page" : null)">Stock history</a>
+                @if (CurrentUser.CanHandleStock)
+                {
+                    <a asp-controller="Stock" asp-action="Reorder" aria-current="@(action == "Reorder" ? "page" : null)">Reorder <vc:low-stock-badge /></a>
+                    <a asp-controller="PurchaseOrders" asp-action="Index" aria-current="@Current("PurchaseOrders")">Purchase orders</a>
+                    <a asp-controller="Suppliers" asp-action="Index" aria-current="@Current("Suppliers")">Suppliers</a>
+                }
+                @if (CurrentUser.IsManager)
+                {
+                    <a asp-controller="Warehouses" asp-action="Index" aria-current="@Current("Warehouses")">Warehouses</a>
+                    <span class="nav-heading">Finance</span>
+                    <a asp-controller="Expenses" asp-action="Index" aria-current="@Current("Expenses")">Expenses</a>
+                    <a asp-controller="Reports" asp-action="Index" aria-current="@Current("Reports")">Reports</a>
+                }
+                @if (User.IsInRole(Roles.Admin))
+                {
+                    <span class="nav-heading">Administration</span>
+                    <a asp-controller="Users" asp-action="Index" aria-current="@Current("Users")">Users</a>
+                    <a asp-controller="Audit" asp-action="Index" aria-current="@Current("Audit")">Audit log</a>
+                }
+            </nav>
+            <div class="account">
+                <strong>@CurrentUser.Name</strong>
+                <a asp-controller="Account" asp-action="ChangePassword">Change password</a>
+                <form asp-controller="Account" asp-action="Logout" method="post"><button class="link">Sign out</button></form>
+            </div>
+        </div>
+    </header>
+}
+<main id="main">
+    @if (TempData["Flash"] is string flash)
+    {
+        <p class="flash" role="status">
+            @flash
+            @if (TempData["FlashLink"] is string link)
+            {
+                <a href="@link">@TempData["FlashLinkText"]</a>
+            }
+        </p>
+    }
+    @if (TempData["FlashError"] is string flashError)
+    {
+        <p class="flash error" role="alert">@flashError</p>
+    }
+    @RenderBody()
+</main>
+</body>
+</html>

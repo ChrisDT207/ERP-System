@@ -1,0 +1,20 @@
+@model IReadOnlyList<ChartPoint>
+@{
+    var top = Math.Max(1, Model.Max(p => p.Value));
+    string Percent(decimal value) => (value / top * 100).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "%";
+}
+<ul class="bars">
+    @foreach (var p in Model)
+    {
+        <li tabindex="0" data-tip="@p.Detail" aria-label="@p.Detail">
+            <span aria-hidden="true">@p.Label</span>
+            <svg aria-hidden="true">
+                @if (p.Value > 0)
+                {
+                    <svg width="@Percent(p.Value)" height="100%"><rect /></svg>
+                }
+            </svg>
+            <span class="num" aria-hidden="true">@p.ValueText</span>
+        </li>
+    }
+</ul>

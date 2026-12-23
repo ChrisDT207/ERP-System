@@ -1,0 +1,24 @@
+@model PagedList<AuditEntry>
+@{ ViewData["Title"] = "Audit log"; var query = Context.Request.Query; }
+<h1>Audit log</h1>
+<form method="get" class="filters" data-autosubmit>
+    <label>Search<input type="search" name="q" value="@query["q"]" placeholder="Person, action or record"></label>
+    <label>Type<select name="type"><option value="">Any</option>
+        @foreach (var t in new[] { "SalesOrder", "PurchaseOrder", "Invoice", "Payment", "Expense", "Product", "Customer", "Supplier", "Warehouse", "User", "Export" })
+        {
+            <option value="@t" selected="@(query["type"] == t)">@t</option>
+        }
+    </select></label>
+    <button class="button">Filter</button>
+</form>
+<div class="table-wrap"><table>
+    <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Record</th><th>Changes</th></tr></thead>
+    <tbody>
+    @foreach (var a in Model.Items)
+    {
+        <tr><td class="nowrap">@Display.DateAndTime(a.At)</td><td>@a.UserName</td><td>@a.Action</td><td><span class="muted">@a.EntityType</span> @a.Summary</td>
+            <td class="small"><partial name="_Changes" model="a.Changes" /></td></tr>
+    }
+    </tbody>
+</table></div>
+<partial name="_Pager" model="Model" />

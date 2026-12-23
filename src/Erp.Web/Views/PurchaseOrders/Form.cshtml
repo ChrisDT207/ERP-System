@@ -1,0 +1,18 @@
+@model PurchaseOrderInput
+@{ var isNew = Model.Id == 0; ViewData["Title"] = isNew ? "New purchase order" : "Edit purchase order"; }
+<h1>@ViewData["Title"]</h1>
+<form asp-action="Save" method="post">
+    <div asp-validation-summary="All" class="form-error"></div>
+    <input type="hidden" asp-for="Id"><input type="hidden" asp-for="RowVersion">
+    <section class="card form">
+        <div class="field"><label asp-for="SupplierId"></label><partial name="_Select" model="@((nameof(Model.SupplierId), "Suppliers", "Choose a supplier", (int?)Model.SupplierId))" /></div>
+        <div class="field"><label asp-for="WarehouseId"></label><partial name="_Select" model="@((nameof(Model.WarehouseId), "Warehouses", "Choose a warehouse", (int?)Model.WarehouseId))" /></div>
+        <div class="field"><label asp-for="ExpectedDate"></label><input asp-for="ExpectedDate" type="date" value="@(Model.ExpectedDate?.ToString("yyyy-MM-dd"))"><small>Empty uses the supplier’s lead time.</small></div>
+        <div class="field wide"><label asp-for="Notes"></label><textarea asp-for="Notes" rows="2"></textarea></div>
+    </section>
+    <partial name="_LineEditor" model="new LineEditor(Model.Lines, true)" />
+    <div class="actions">
+        <button class="button primary">Save draft</button>
+        <a class="button" asp-action="@(isNew ? "Index" : "Details")" asp-route-id="@(isNew ? null : Model.Id)">Cancel</a>
+    </div>
+</form>

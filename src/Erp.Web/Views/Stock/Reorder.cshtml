@@ -1,0 +1,46 @@
+@model List<ReorderRow>
+@{ ViewData["Title"] = "Reorder"; var warehouses = (List<Option>)ViewData["Warehouses"]!; var usual = ViewData["UsualWarehouse"]?.ToString(); }
+<h1>Reorder</h1>
+<p>Products whose available stock is at or below their reorder level.</p>
+@if (Model.Count == 0)
+{
+    <p class="empty">Every product is above its reorder level.</p>
+}
+else
+{
+    <form asp-action="Reorder" method="post">
+        <div class="table-wrap"><table>
+            <thead><tr>@if (CurrentUser.IsManager) {<th class="check-cell"><input type="checkbox" checked data-check-all aria-label="Select all"></th>}<th>Product</th><th>Supplier</th><th class="num">Available</th><th class="num">Reorder at</th><th class="num">On order</th><th class="num">Suggested</th></tr></thead>
+            <tbody>
+            @foreach (var r in Model)
+            {
+                var canOrder = r.Suggested > 0 && r.Supplier is { IsActive: true };
+                <tr>
+                    @if (CurrentUser.IsManager)
+                    {
+                        <td><input type="checkbox" name="products" value="@r.Product.Id" checked="@canOrder" disabled="@(!canOrder)" aria-label="Order @r.Product.Name"></td>
+                    }
+                    <td><a class="strong" asp-controller="Products" asp-action="Details" asp-route-id="@r.Product.Id">@r.Product.Name</a></td>
+                    <td>@if (r.Supplier is null) {<span class="text-warn">Set one on the product</span>} else {@r.Supplier.Name}</td>
+                    <td class="num @(r.Available <= 0 ? "text-bad" : "")">@r.Available.ToString("N0")</td><td class="num">@r.Product.ReorderLevel.ToString("N0")</td>
+                    <td class="num">@r.Incoming.ToString("N0")</td><td class="num strong">@(r.Suggested > 0 ? r.Suggested.ToString("N0") : "Enough on order")</td></tr>
+            }
+            </tbody>
+        </table></div>
+        <p class="muted small">“On order” includes draft purchase orders.</p>
+        @if (CurrentUser.IsManager && Model.Any(r => r.Suggested > 0))
+        {
+            <div class="actions">
+                <label for="warehouse">Deliver to</label>
+                <div><select name="warehouse" id="warehouse">
+                    @foreach (var w in warehouses)
+                    {
+                        <option value="@w.Value" selected="@(w.Value == usual)">@w.Text</option>
+                    }
+                </select></div>
+                <button class="button primary">Create draft purchase orders</button>
+                <span class="muted small">One for each supplier.</span>
+            </div>
+        }
+    </form>
+}

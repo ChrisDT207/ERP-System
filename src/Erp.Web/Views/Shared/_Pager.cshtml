@@ -1,0 +1,18 @@
+@model IPaged
+<div class="pager">
+    <span class="muted">@Model.Total @(Model.Total == 1 ? "result" : "results")</span>
+    @if (Model.PageCount > 1)
+    {
+        <nav aria-label="Pages">
+            @if (Model.Page > 1)
+            {
+                <a class="button" href="@Context.Request.With("page", (Model.Page - 1).ToString())">Previous</a>
+            }
+            <span>Page @Model.Page of @Model.PageCount</span>
+            @if (Model.Page < Model.PageCount)
+            {
+                <a class="button" href="@Context.Request.With("page", (Model.Page + 1).ToString())">Next</a>
+            }
+        </nav>
+    }
+</div>
